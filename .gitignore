@@ -51,3 +51,11 @@ app.*.map.json
 SPEC.md
 SPEC*.md
 
+# MQTT Testing & Python Simulators
+/tools/mqtt_simulator/
+*.py
+__pycache__/
+venv/
+.venv/
+
+
