@@ -1,3 +1,13 @@
+// Dynamic Groovy patch for legacy plugins calling jcenter() in Gradle 8+
+try {
+    groovy.lang.GroovyShell().evaluate("""
+        org.gradle.api.artifacts.dsl.RepositoryHandler.metaClass.jcenter = { ->
+            delegate.mavenCentral()
+        }
+    """)
+} catch (e: Exception) {
+}
+
 allprojects {
     repositories {
         google()
