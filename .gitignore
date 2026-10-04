@@ -59,3 +59,4 @@ venv/
 .venv/
 
 
+/docs/ARCHITECTURE.md
