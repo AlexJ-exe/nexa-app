@@ -32,7 +32,8 @@ class ButtonToggleWidget implements DashboardWidgetContract {
     final String bindingKey = bindings['state'] ?? 'toggle_val';
     final bool currentState = (currentVariables[bindingKey] as bool?) ?? false;
 
-    return Card(
+    return SizedBox.expand(
+      child: Card(
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -53,6 +54,7 @@ class ButtonToggleWidget implements DashboardWidgetContract {
           ],
         ),
       ),
+    ),
     );
   }
 

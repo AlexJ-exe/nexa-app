@@ -9,6 +9,7 @@ import 'features/canvas/presentation/widget_config_dialog.dart';
 import 'features/dashboard/widgets/joystick_widget.dart';
 import 'features/dashboard/widgets/realtime_chart_widget.dart';
 import 'features/dashboard/widgets/slider_widget.dart';
+import 'features/dashboard/widgets/analog_indicator_widget.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -256,6 +257,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
                         );
                       } else if (oldWidget is RealtimeChartWidget) {
                         page.widgets[index] = RealtimeChartWidget(
+                          id: oldWidget.id,
+                          position: oldWidget.position,
+                          title: newConfig['title'],
+                          bindings: Map<String, String>.from(newConfig['bindings']),
+                          config: Map<String, dynamic>.from(newConfig['config']),
+                        );
+                      } else if (oldWidget is RpmGaugeWidget) {
+                        page.widgets[index] = RpmGaugeWidget(
                           id: oldWidget.id,
                           position: oldWidget.position,
                           title: newConfig['title'],

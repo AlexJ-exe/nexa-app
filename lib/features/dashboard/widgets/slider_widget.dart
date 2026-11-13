@@ -33,7 +33,8 @@ class SliderWidget implements DashboardWidgetContract {
     final String bindingKey = bindings['value_output'] ?? 'slider_val';
     final double currentValue = ((currentVariables[bindingKey] as num?)?.toDouble() ?? min).clamp(min, max);
 
-    return Card(
+    return SizedBox.expand(
+      child: Card(
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -52,6 +53,7 @@ class SliderWidget implements DashboardWidgetContract {
           ],
         ),
       ),
+    ),
     );
   }
 
