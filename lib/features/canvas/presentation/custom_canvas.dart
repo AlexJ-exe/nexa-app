@@ -32,6 +32,14 @@ class CustomCanvas extends StatefulWidget {
 }
 
 class _CustomCanvasState extends State<CustomCanvas> {
+  bool _isInteracting = false;
+
+  void _setInteracting(bool interacting) {
+    if (_isInteracting != interacting) {
+      setState(() => _isInteracting = interacting);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -50,6 +58,7 @@ class _CustomCanvasState extends State<CustomCanvas> {
         final canvasHeight = (maxY + 6) * widget.rowHeight;
 
         return SingleChildScrollView(
+          physics: _isInteracting ? const NeverScrollableScrollPhysics() : const AlwaysScrollableScrollPhysics(),
           child: Container(
             width: canvasWidth,
             height: canvasHeight,
@@ -79,6 +88,7 @@ class _CustomCanvasState extends State<CustomCanvas> {
                     onPositionChanged: widget.onWidgetPositionChanged,
                     onConfigureTap: widget.onWidgetConfigureTap,
                     onDeleteTap: widget.onWidgetDeleteTap,
+                    onInteractionChanged: _setInteracting,
                   ),
               ],
             ),
@@ -101,6 +111,7 @@ class _CanvasWidgetWrapper extends StatefulWidget {
   final Function(String widgetId, WidgetPosition newPosition)? onPositionChanged;
   final Function(DashboardWidgetContract widget)? onConfigureTap;
   final Function(String widgetId)? onDeleteTap;
+  final ValueChanged<bool>? onInteractionChanged;
 
   const _CanvasWidgetWrapper({
     super.key,
@@ -114,6 +125,7 @@ class _CanvasWidgetWrapper extends StatefulWidget {
     this.onPositionChanged,
     this.onConfigureTap,
     this.onDeleteTap,
+    this.onInteractionChanged,
   });
 
   @override
@@ -140,11 +152,18 @@ class _CanvasWidgetWrapperState extends State<_CanvasWidgetWrapper> {
   @override
   void didUpdateWidget(covariant _CanvasWidgetWrapper oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _currentPos = GridSnapper.getEffectivePosition(
-      widget.dashboardWidget.position,
-      widget.dashboardWidget.config['position_overrides'],
-      widget.deviceClass,
-    );
+    // Prevent UI rebounce by only updating when real contract changes
+    final changed = oldWidget.dashboardWidget.position != widget.dashboardWidget.position ||
+        oldWidget.dashboardWidget.config != widget.dashboardWidget.config ||
+        oldWidget.deviceClass != widget.deviceClass;
+
+    if (changed) {
+      _currentPos = GridSnapper.getEffectivePosition(
+        widget.dashboardWidget.position,
+        widget.dashboardWidget.config['position_overrides'],
+        widget.deviceClass,
+      );
+    }
   }
 
   void _onDragStart(DragStartDetails details) {
@@ -192,100 +211,113 @@ class _CanvasWidgetWrapperState extends State<_CanvasWidgetWrapper> {
       top: topPixel,
       width: widthPixel,
       height: heightPixel,
-      child: GestureDetector(
-        onPanStart: widget.isDesignMode ? _onDragStart : null,
-        onPanUpdate: widget.isDesignMode ? _onDragUpdate : null,
-        child: Container(
-          decoration: widget.isDesignMode
-              ? BoxDecoration(
-                  border: Border.all(color: Colors.amberAccent.withAlpha(220), width: 2.0),
-                  borderRadius: BorderRadius.circular(6),
-                )
-              : null,
-          child: Stack(
-            children: [
-              // Core Widget UI (Absorb pointer events during Design Mode so dragging works everywhere on the card)
-              Positioned.fill(
-                child: AbsorbPointer(
-                  absorbing: widget.isDesignMode,
-                  child: widget.dashboardWidget.buildWidget(context, widget.currentVariables),
-                ),
-              ),
-
-              // Design Mode Edit Overlay & Controls
-              if (widget.isDesignMode) ...[
-                // Top-Left Delete Button
-                Positioned(
-                  top: 4,
-                  left: 4,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withAlpha(200),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.delete_forever, size: 18, color: Colors.redAccent),
-                      tooltip: 'Eliminar Módulo',
-                      onPressed: () => widget.onDeleteTap?.call(widget.dashboardWidget.id),
-                    ),
+      child: Listener(
+        onPointerDown: widget.isDesignMode ? (_) => widget.onInteractionChanged?.call(true) : null,
+        onPointerUp: (_) => widget.onInteractionChanged?.call(false),
+        onPointerCancel: (_) => widget.onInteractionChanged?.call(false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanStart: widget.isDesignMode ? _onDragStart : null,
+          onPanUpdate: widget.isDesignMode ? _onDragUpdate : null,
+          child: Container(
+            decoration: widget.isDesignMode
+                ? BoxDecoration(
+                    border: Border.all(color: Colors.amberAccent.withAlpha(220), width: 2.0),
+                    borderRadius: BorderRadius.circular(6),
+                  )
+                : null,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Core Widget UI
+                Positioned.fill(
+                  child: IgnorePointer(
+                    ignoring: widget.isDesignMode,
+                    child: widget.dashboardWidget.buildWidget(context, widget.currentVariables),
                   ),
                 ),
-                // Top-Right Settings Button
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withAlpha(200),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: const Icon(Icons.settings, size: 18, color: Colors.blueAccent),
-                      tooltip: 'Configurar Módulo',
-                      onPressed: () => widget.onConfigureTap?.call(widget.dashboardWidget),
+
+                // Invisible Drag Shield for Design Mode
+                if (widget.isDesignMode)
+                  Positioned.fill(
+                    child: Container(color: Colors.transparent),
+                  ),
+
+                // Design Mode Edit Overlay & Controls
+                if (widget.isDesignMode) ...[
+                  // Top-Left Delete Button
+                  Positioned(
+                    top: 4,
+                    left: 4,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withAlpha(200),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.delete_forever, size: 18, color: Colors.redAccent),
+                        tooltip: 'Eliminar Módulo',
+                        onPressed: () => widget.onDeleteTap?.call(widget.dashboardWidget.id),
+                      ),
                     ),
                   ),
-                ),
-                // Bottom-Right Corner Resize Handle
-                Positioned(
-                  bottom: 4,
-                  right: 4,
-                  child: GestureDetector(
-                    onPanStart: (_) {
-                      _accumulatedResizeDx = 0;
-                      _accumulatedResizeDy = 0;
-                    },
-                    onPanUpdate: (details) {
-                      _accumulatedResizeDx += details.delta.dx;
-                      _accumulatedResizeDy += details.delta.dy;
-                      int newWidth = (_currentPos.width + (_accumulatedResizeDx / widget.columnWidth)).round().clamp(2, widget.totalColumns - _currentPos.x);
-                      int newHeight = (_currentPos.height + (_accumulatedResizeDy / widget.rowHeight)).round().clamp(2, 20);
-
-                      if (newWidth != _currentPos.width || newHeight != _currentPos.height) {
+                  // Top-Right Settings Button
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withAlpha(200),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.settings, size: 18, color: Colors.blueAccent),
+                        tooltip: 'Configurar Módulo',
+                        onPressed: () => widget.onConfigureTap?.call(widget.dashboardWidget),
+                      ),
+                    ),
+                  ),
+                  // Bottom-Right Corner Resize Handle
+                  Positioned(
+                    bottom: 4,
+                    right: 4,
+                    child: GestureDetector(
+                      onPanStart: (_) {
                         _accumulatedResizeDx = 0;
                         _accumulatedResizeDy = 0;
-                        final newPos = WidgetPosition(
-                          x: _currentPos.x,
-                          y: _currentPos.y,
-                          width: newWidth,
-                          height: newHeight,
-                        );
-                        setState(() => _currentPos = newPos);
-                        widget.onPositionChanged?.call(widget.dashboardWidget.id, newPos);
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.amberAccent,
-                        borderRadius: BorderRadius.circular(4),
+                      },
+                      onPanUpdate: (details) {
+                        _accumulatedResizeDx += details.delta.dx;
+                        _accumulatedResizeDy += details.delta.dy;
+                        int newWidth = (_currentPos.width + (_accumulatedResizeDx / widget.columnWidth)).round().clamp(2, widget.totalColumns - _currentPos.x);
+                        int newHeight = (_currentPos.height + (_accumulatedResizeDy / widget.rowHeight)).round().clamp(2, 20);
+
+                        if (newWidth != _currentPos.width || newHeight != _currentPos.height) {
+                          _accumulatedResizeDx = 0;
+                          _accumulatedResizeDy = 0;
+                          final newPos = WidgetPosition(
+                            x: _currentPos.x,
+                            y: _currentPos.y,
+                            width: newWidth,
+                            height: newHeight,
+                          );
+                          setState(() => _currentPos = newPos);
+                          widget.onPositionChanged?.call(widget.dashboardWidget.id, newPos);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.amberAccent,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Icon(Icons.aspect_ratio, size: 16, color: Colors.black),
                       ),
-                      child: const Icon(Icons.aspect_ratio, size: 16, color: Colors.black),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

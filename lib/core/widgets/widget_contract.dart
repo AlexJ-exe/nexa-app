@@ -29,6 +29,19 @@ class WidgetPosition {
       height: json['height'] as int? ?? 2,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WidgetPosition &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height;
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ width.hashCode ^ height.hashCode;
 }
 
 /// Abstract Contract for all Dashboard Widgets

@@ -51,7 +51,8 @@ class RealtimeChartWidget implements DashboardWidgetContract {
         ? _spots.sublist(_spots.length - visiblePoints)
         : _spots;
 
-    return Card(
+    return SizedBox.expand(
+      child: Card(
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -82,6 +83,7 @@ class RealtimeChartWidget implements DashboardWidgetContract {
           ],
         ),
       ),
+    ),
     );
   }
 

@@ -30,7 +30,8 @@ class JoystickWidget implements DashboardWidgetContract {
   Widget buildWidget(BuildContext context, Map<String, dynamic> currentVariables) {
     final returnToCenter = config['return_to_center'] as bool? ?? true;
 
-    return Card(
+    return SizedBox.expand(
+      child: Card(
       elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -53,6 +54,7 @@ class JoystickWidget implements DashboardWidgetContract {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -123,7 +125,7 @@ class _JoystickAreaState extends State<_JoystickArea> {
           height: widget.radius * 2,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.blueGrey.withOpacity(0.2),
+            color: Colors.blueGrey.withValues(alpha: 0.2),
             border: Border.all(color: Colors.blueAccent, width: 2),
           ),
           child: Stack(

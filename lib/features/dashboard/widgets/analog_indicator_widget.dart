@@ -31,37 +31,45 @@ class RpmGaugeWidget implements DashboardWidgetContract {
     final String bindingKey = bindings['value'] ?? 'rpm_val';
     final double currentRpm = (currentVariables[bindingKey] as num?)?.toDouble() ?? 0.0;
 
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Expanded(
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: CustomPaint(
-                  painter: _RpmPainter(
-                    rpm: currentRpm.clamp(0.0, maxRpm),
-                    maxRpm: maxRpm,
-                    redlineRpm: redlineRpm,
-                    color: Theme.of(context).colorScheme.primary,
+    return SizedBox.expand(
+      child: Card(
+        elevation: 2,
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 4), // Reduced to avoid overflow
+              Expanded(
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: CustomPaint(
+                    painter: _RpmPainter(
+                      rpm: currentRpm.clamp(0.0, maxRpm),
+                      maxRpm: maxRpm,
+                      redlineRpm: redlineRpm,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${currentRpm.round()} RPM',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: currentRpm >= redlineRpm ? Colors.redAccent : null,
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${currentRpm.round()} RPM',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: currentRpm >= redlineRpm ? Colors.redAccent : null,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
