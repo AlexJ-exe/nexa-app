@@ -40,10 +40,17 @@ class WidgetPickerDialog extends StatelessWidget {
         'desc': 'Ajuste de parámetros continuos (PWM, velocidad).',
         'icon': Icons.tune,
       },
+
       'realtime_chart': {
         'name': 'Gráfica en Tiempo Real',
         'desc': 'Series temporales de alta velocidad.',
         'icon': Icons.show_chart,
+      },
+
+      'rpm_gauge': {
+        'name': 'Tacómetro Analógico(RPM)',
+        'desc': 'Indicador circular de aguja con zona roja.',
+        'icon': Icons.speed,
       },
     };
 
