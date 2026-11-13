@@ -4,6 +4,7 @@ import '../../features/dashboard/widgets/joystick_widget.dart';
 import '../../features/dashboard/widgets/realtime_chart_widget.dart';
 import '../../features/dashboard/widgets/slider_widget.dart';
 import '../../features/dashboard/widgets/analog_indicator_widget.dart';
+import '../../features/dashboard/widgets/serial_terminal_widget.dart';
 import '../transport/event_bus.dart';
 import '../widgets/widget_registry.dart';
 
@@ -64,6 +65,17 @@ void setupServiceLocator() {
     registry.registerWidget(
       'rpm_gauge',
           ({required id, required title, required position, required bindings, required config}) => RpmGaugeWidget(
+        id: id,
+        title: title,
+        position: position,
+        bindings: bindings,
+        config: config,
+      ),
+    );
+
+    registry.registerWidget(
+      'serial_terminal',
+          ({required id, required title, required position, required bindings, required config}) => SerialTerminalWidget(
         id: id,
         title: title,
         position: position,

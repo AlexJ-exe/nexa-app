@@ -52,6 +52,12 @@ class WidgetPickerDialog extends StatelessWidget {
         'desc': 'Indicador circular de aguja con zona roja.',
         'icon': Icons.speed,
       },
+
+      'serial_terminal': {
+        'name': 'Terminal Serial',
+        'desc': 'Consola de monitoreo RX y envío de comandos TX.',
+        'icon': Icons.terminal,
+      },
     };
 
     return Padding(
