@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/widgets/widget_contract.dart';
 
-/// Modal dialog for editing the properties and bindings of an existing widget
 class WidgetConfigDialog extends StatefulWidget {
   final DashboardWidgetContract widgetData;
 
