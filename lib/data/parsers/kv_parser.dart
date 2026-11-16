@@ -1,8 +1,8 @@
 import '../models/data_frame.dart';
 
-/// Parser and Serializer for Lightweight KV/CSV Protocol (e.g. Arduino UNO/Nano)
+
 class KvParser {
-  /// Parse incoming raw text line into a [DataFrame]
+
   static DataFrame? parse(String rawText, {String deviceId = 'kv_device'}) {
     final trimmed = rawText.trim();
     if (trimmed.isEmpty) return null;

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Screen class category for responsive canvas reflow and overrides
 enum DeviceClass {
   phone,
   tablet,
   desktop;
 
-  /// Detect device class based on screen width
   static DeviceClass fromWidth(double width) {
     if (width < 600) {
       return DeviceClass.phone;

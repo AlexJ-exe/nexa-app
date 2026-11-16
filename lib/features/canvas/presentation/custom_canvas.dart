@@ -4,7 +4,6 @@ import '../../../core/widgets/widget_contract.dart';
 import '../models/device_class.dart';
 import '../utils/grid_snapper.dart';
 
-/// Canvas controller for managing widget layout state and mode
 class CustomCanvas extends StatefulWidget {
   final List<DashboardWidgetContract> widgets;
   final Map<String, dynamic> currentVariables;
@@ -293,7 +292,6 @@ class _CanvasWidgetWrapperState extends State<_CanvasWidgetWrapper> {
   }
 }
 
-/// Painter widget for rendering invisible design grid lines
 class _GridPainterWidget extends StatelessWidget {
   final int columns;
   final double columnWidth;

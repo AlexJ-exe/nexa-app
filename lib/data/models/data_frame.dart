@@ -5,7 +5,6 @@ enum DataFrameType {
   ack,        // Acknowledgment received for a critical command
 }
 
-/// Parsed hardware data frame representation
 class DataFrame {
   final String deviceId;
   final DataFrameType type;

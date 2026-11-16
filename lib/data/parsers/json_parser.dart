@@ -1,9 +1,7 @@
 import 'dart:convert';
 import '../models/data_frame.dart';
 
-/// Parser and Serializer for JSON-RPC / Structured JSON Protocol (ESP32 / Raspberry Pi / MQTT)
 class JsonParser {
-  /// Parse incoming JSON string into a [DataFrame]
   static DataFrame? parse(String jsonText, {String fallbackDeviceId = 'esp32_device'}) {
     try {
       final Map<String, dynamic> map = json.decode(jsonText);

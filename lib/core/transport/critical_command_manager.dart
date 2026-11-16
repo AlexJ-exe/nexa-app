@@ -2,7 +2,6 @@ import 'dart:async';
 import '../../data/models/data_frame.dart';
 import 'hardware_transport.dart';
 
-/// Pending critical command waiting for ACK
 class PendingCommand {
   final int sequenceNumber;
   final String commandPayload;
@@ -20,18 +19,15 @@ class PendingCommand {
   });
 }
 
-/// Manager for generating sequence numbers, tracking ACKs, and handling retries with backoff
 class CriticalCommandManager {
   int _sequenceCounter = 1;
   final Map<int, PendingCommand> _pendingCommands = {};
 
-  /// Get next incremental sequence number
   int getNextSequenceNumber() {
     _sequenceCounter = (_sequenceCounter % 65535) + 1;
     return _sequenceCounter;
   }
 
-  /// Send a critical command through transport and wait for ACK response
   Future<bool> sendCriticalCommand({
     required HardwareTransport transport,
     required String payload,
@@ -51,16 +47,13 @@ class CriticalCommandManager {
 
     _pendingCommands[sequenceNumber] = pending;
 
-    // Send initial command
     transport.send(payload, critical: true, sequenceNumber: sequenceNumber);
 
-    // Schedule timeout and retry handler
     _scheduleTimeout(pending, timeoutDuration);
 
     return completer.future;
   }
 
-  /// Handle incoming ACK frame
   void handleAck(DataFrame ackFrame) {
     if (ackFrame.type != DataFrameType.ack || ackFrame.sequenceNumber == null) return;
 
@@ -92,7 +85,6 @@ class CriticalCommandManager {
 
         _scheduleTimeout(pending, nextTimeout);
       } else {
-        // Max retries reached
         _pendingCommands.remove(pending.sequenceNumber);
         if (!pending.completer.isCompleted) {
           pending.completer.complete(false);
@@ -101,7 +93,6 @@ class CriticalCommandManager {
     });
   }
 
-  /// Clear all pending commands
   void dispose() {
     for (final cmd in _pendingCommands.values) {
       cmd.timeoutTimer?.cancel();
