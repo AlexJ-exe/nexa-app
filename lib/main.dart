@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'core/constants.dart';
 import 'core/di/service_locator.dart';
 import 'core/widgets/widget_contract.dart';
+import 'core/transport/event_bus.dart';
+import 'core/transport/hardware_transport.dart';
+import 'data/parsers/json_parser.dart';
+import 'data/parsers/kv_parser.dart';
+import 'features/dashboard/presentation/connection_settings_dialog.dart';
 import 'features/canvas/models/dashboard_page.dart';
 import 'features/canvas/presentation/custom_canvas.dart';
 import 'features/canvas/presentation/widget_picker_dialog.dart';
@@ -10,6 +15,7 @@ import 'features/dashboard/widgets/joystick_widget.dart';
 import 'features/dashboard/widgets/realtime_chart_widget.dart';
 import 'features/dashboard/widgets/slider_widget.dart';
 import 'features/dashboard/widgets/analog_indicator_widget.dart';
+import 'features/dashboard/widgets/button_toggle_widget.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,9 +58,45 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
   late List<DashboardPage> _pages;
   late TabController _tabController;
 
+  void _setupTransportListener() {
+    final mqtt = getIt<HardwareTransport>(instanceName: 'mqtt');
+    mqtt.dataStream.listen((rawMsg) {
+      if (rawMsg is Map && rawMsg.containsKey('payload')) {
+        final payload = rawMsg['payload'] as String;
+        final topic = rawMsg['topic'] as String;
+        
+        final isEsp32 = topic.contains('esp32');
+        final frame = isEsp32 ? JsonParser.parse(payload) : KvParser.parse(payload);
+        
+        if (frame != null && frame.data.isNotEmpty) {
+          final eventBus = getIt<TransportEventBus>();
+          frame.data.forEach((key, value) {
+            eventBus.emit(TransportEvent(
+              sourceId: frame.deviceId,
+              key: key,
+              value: value,
+            ));
+          });
+        }
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+
+    _setupTransportListener();
+
+    // Listen to real-time events from the Hardware Event Bus
+    getIt<TransportEventBus>().stream.listen((event) {
+      if (mounted) {
+        setState(() {
+          _variables[event.key] = event.value;
+        });
+      }
+    });
+
     _pages = [
       DashboardPage(
         id: 'page_main',
@@ -79,21 +121,41 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
               });
             },
           ),
-        ],
-      ),
-      DashboardPage(
-        id: 'page_sensors',
-        title: 'Telemetría',
-        widgets: [
+          ButtonToggleWidget(
+            id: 'btn_relay',
+            title: 'Relé Principal',
+            position: WidgetPosition(x: 8, y: 0, width: 4, height: 3),
+            bindings: {'state': 'relay_1'},
+            config: {'is_toggle': true},
+            onPressed: (val) {
+              setState(() {
+                _variables['relay_1'] = val;
+              });
+              
+              // Envía comando MQTT al hardware/simulador ESP32
+              final mqtt = getIt<HardwareTransport>(instanceName: 'mqtt');
+              mqtt.send({
+                'topic': 'nexa/esp32_node_01/commands',
+                'payload': '{"cmd": "TOGGLE_RELAY", "target": "relay_1", "value": $val}'
+              });
+            },
+          ),
+          RpmGaugeWidget(
+            id: 'gauge_rpm',
+            title: 'Tacómetro Motor',
+            position: WidgetPosition(x: 8, y: 3, width: 4, height: 4),
+            bindings: {'value': 'rpm_val'}, // Se vincula a rpm_val del simulador
+            config: {'max_rpm': 8000.0, 'redline_rpm': 6500.0},
+          ),
           RealtimeChartWidget(
             id: 'chart_temp',
-            title: 'Temperatura Motor (°C)',
-            position: WidgetPosition(x: 0, y: 0, width: 8, height: 4),
-            bindings: {'data_input': 'TEMP_SENS'},
+            title: 'Temperatura (°C)',
+            position: WidgetPosition(x: 0, y: 4, width: 8, height: 4),
+            bindings: {'data_input': 'temp'}, // Vinculado a "temp" del JSON de ESP32
             config: {
-              'formula': '(val * 5.0) / 1023.0 * 100.0',
+              'formula': 'val', // No formula needed, simulation already sends celsius
               'buffer_size': 500,
-              'visible_points': 200,
+              'visible_points': 50, // Reduced to prevent infinite squashing
             },
           ),
         ],
@@ -141,6 +203,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
         title: const Text(AppConstants.appName),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.wifi_tethering, color: Colors.blueAccent),
+            tooltip: 'Configurar Conexión',
+            onPressed: () => ConnectionSettingsDialog.show(context),
+          ),
           Row(
             children: [
               Text(

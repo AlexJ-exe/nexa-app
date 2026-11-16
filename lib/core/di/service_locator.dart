@@ -5,6 +5,8 @@ import '../../features/dashboard/widgets/realtime_chart_widget.dart';
 import '../../features/dashboard/widgets/slider_widget.dart';
 import '../../features/dashboard/widgets/analog_indicator_widget.dart';
 import '../../features/dashboard/widgets/serial_terminal_widget.dart';
+import '../transport/hardware_transport.dart';
+import '../../data/transports/mqtt_transport.dart';
 import '../transport/event_bus.dart';
 import '../widgets/widget_registry.dart';
 
@@ -14,6 +16,9 @@ final GetIt getIt = GetIt.instance;
 void setupServiceLocator() {
   // Register Central Event Bus as Singleton
   getIt.registerLazySingleton<TransportEventBus>(() => TransportEventBus());
+  
+  // Register MQTT Transport
+  getIt.registerLazySingleton<HardwareTransport>(() => MqttTransport(), instanceName: 'mqtt');
 
   // Register WidgetRegistry as Singleton with default core widgets
   getIt.registerLazySingleton<WidgetRegistry>(() {
