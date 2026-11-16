@@ -70,11 +70,21 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
         
         if (frame != null && frame.data.isNotEmpty) {
           final eventBus = getIt<TransportEventBus>();
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
+          
           frame.data.forEach((key, value) {
+            // Push actual data
             eventBus.emit(TransportEvent(
               sourceId: frame.deviceId,
               key: key,
               value: value,
+            ));
+            
+            // Push timestamp to prevent UI setState loops from duplicating data
+            eventBus.emit(TransportEvent(
+              sourceId: frame.deviceId,
+              key: '${key}_updated_at',
+              value: nowMs,
             ));
           });
         }
@@ -110,14 +120,20 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
             config: {'return_to_center': true},
           ),
           SliderWidget(
-            id: 'slider_speed',
-            title: 'Velocidad Motor PWM',
+            id: 'slider_servo',
+            title: 'Ángulo Servo Motor',
             position: WidgetPosition(x: 4, y: 0, width: 4, height: 3),
-            bindings: {'value_output': 'slider_val'},
-            config: {'min': 0.0, 'max': 255.0},
+            bindings: {'value_output': 'servo'}, // Servo vinculation
+            config: {'min': 0.0, 'max': 180.0},
             onChanged: (val) {
               setState(() {
-                _variables['slider_val'] = val;
+                _variables['servo'] = val;
+              });
+              // Send explicit SET command to Simulator Servo
+              final mqtt = getIt<HardwareTransport>(instanceName: 'mqtt');
+              mqtt.send({
+                'topic': 'nexa/esp32_node_01/commands',
+                'payload': '{"cmd": "SET_SERVO", "target": "servo_1", "value": ${val.toInt()}}'
               });
             },
           ),
@@ -136,7 +152,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
               final mqtt = getIt<HardwareTransport>(instanceName: 'mqtt');
               mqtt.send({
                 'topic': 'nexa/esp32_node_01/commands',
-                'payload': '{"cmd": "TOGGLE_RELAY", "target": "relay_1", "value": $val}'
+                'payload': '{"cmd": "SET_RELAY", "target": "relay_1", "value": $val}'
               });
             },
           ),
