@@ -3,7 +3,6 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/widgets/widget_contract.dart';
 import '../../../core/widgets/widget_registry.dart';
 
-/// Modal dialog for picking and instantiating a new widget from WidgetRegistry
 class WidgetPickerDialog extends StatelessWidget {
   const WidgetPickerDialog({super.key});
 
