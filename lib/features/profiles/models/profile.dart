@@ -7,6 +7,7 @@ enum BoardType {
   mega('Arduino Mega'),
   esp32('ESP32'),
   esp8266('ESP8266'),
+  sparki('ArcBotics Sparki'),
   other('Otra');
 
   final String label;

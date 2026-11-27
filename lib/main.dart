@@ -181,7 +181,34 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
       var pages = await _repo.loadPages(_uid, _profileId);
 
       if (pages.isEmpty) {
-        final firstPage = DashboardPage(
+        if (widget.profile.board == BoardType.sparki) {
+          final sparkiPage = DashboardPage(
+            id: 'page_sparki',
+            title: 'Sparki Control',
+            widgets: [
+              JoystickWidget(
+                id: 'joy_sparki',
+                title: 'Movimiento Sparki',
+                position: WidgetPosition(x: 0, y: 0, width: 8, height: 8),
+                bindings: {'axis_x': 'JOY_X', 'axis_y': 'JOY_Y'},
+                config: {'return_to_center': true},
+              ),
+              ButtonToggleWidget(
+                id: 'btn_gripper',
+                title: 'Pinzas (Gripper)',
+                position: WidgetPosition(x: 8, y: 0, width: 4, height: 4),
+                bindings: {'state': 'GRIPPER'},
+                config: {'is_toggle': true},
+              ),
+            ],
+          );
+          _repo.savePage(_uid, _profileId, sparkiPage, 0).catchError(_onSaveError);
+          for (final w in sparkiPage.widgets) {
+            _repo.saveWidget(_uid, _profileId, sparkiPage.id, w).catchError(_onSaveError);
+          }
+          pages = [sparkiPage];
+        } else {
+          final firstPage = DashboardPage(
           id: 'page_main',
           title: 'Mando & Control',
           widgets: [
@@ -287,6 +314,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
         }
 
         pages = [firstPage, secondPage];
+        }
       }
 
       for (final page in pages) {
@@ -350,7 +378,34 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
   }
 
   DashboardWidgetContract _withRuntimeHandlers(DashboardWidgetContract w) {
-    if (w is SliderWidget) {
+    if (w is JoystickWidget) {
+      final xKey = w.bindings['axis_x'] ?? 'JOY_X';
+      final yKey = w.bindings['axis_y'] ?? 'JOY_Y';
+      return JoystickWidget(
+        id: w.id,
+        title: w.title,
+        position: w.position,
+        bindings: w.bindings,
+        config: w.config,
+        onChanged: (x, y) {
+          setState(() {
+            _variables[xKey] = x;
+            _variables[yKey] = y;
+          });
+          try {
+            if (widget.profile.board == BoardType.sparki) {
+               final ble = getIt<HardwareTransport>(instanceName: 'ble');
+               String cmd = 'S';
+               if (y > 0.5) cmd = 'F';
+               else if (y < -0.5) cmd = 'B';
+               else if (x > 0.5) cmd = 'R';
+               else if (x < -0.5) cmd = 'L';
+               ble.send(cmd);
+            }
+          } catch (_) {}
+        },
+      );
+    } else if (w is SliderWidget) {
       final key = w.bindings['value_output'] ?? 'servo';
       return SliderWidget(
         id: w.id,
@@ -380,11 +435,16 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
         onPressed: (val) {
           setState(() => _variables[key] = val);
           try {
-            final mqtt = getIt<HardwareTransport>(instanceName: 'mqtt');
-            mqtt.send({
-              'topic': 'nexa/esp32_node_01/commands',
-              'payload': '{"cmd": "SET_RELAY", "target": "relay_1", "value": $val}'
-            });
+            if (widget.profile.board == BoardType.sparki) {
+               final ble = getIt<HardwareTransport>(instanceName: 'ble');
+               ble.send(val ? 'C' : 'O');
+            } else {
+               final mqtt = getIt<HardwareTransport>(instanceName: 'mqtt');
+               mqtt.send({
+                 'topic': 'nexa/esp32_node_01/commands',
+                 'payload': '{"cmd": "SET_RELAY", "target": "relay_1", "value": $val}'
+               });
+            }
           } catch (_) {}
         },
       );
@@ -501,9 +561,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> with TickerPr
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.wifi_tethering, color: Colors.blueAccent),
+            icon: Icon(widget.profile.transport == TransportKind.ble ? Icons.bluetooth : Icons.wifi_tethering, color: Colors.blueAccent),
             tooltip: 'Configurar Conexión Hardware',
-            onPressed: () => ConnectionSettingsDialog.show(context),
+            onPressed: () => ConnectionSettingsDialog.show(context, widget.profile),
           ),
           Row(
             children: [

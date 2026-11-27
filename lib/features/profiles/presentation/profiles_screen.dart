@@ -96,9 +96,43 @@ class ProfilesScreen extends StatelessWidget {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final profile = await ProfileFormDialog.show(context);
-          if (profile != null) await repo.addProfile(uid, profile);
+        onPressed: () {
+          showModalBottomSheet(
+            context: context,
+            builder: (ctx) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.add),
+                  title: const Text('Nuevo perfil en blanco'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final profile = await ProfileFormDialog.show(context);
+                    if (profile != null) await repo.addProfile(uid, profile);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.smart_toy),
+                  title: const Text('Configurar ArcBotics Sparki'),
+                  subtitle: const Text('Autoconfigura conexión Bluetooth para Sparki'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final profile = await ProfileFormDialog.show(
+                      context,
+                      initial: const Profile(
+                        id: '',
+                        name: 'Mi Sparki',
+                        board: BoardType.sparki,
+                        transport: TransportKind.ble,
+                        connection: {'deviceName': 'Sparki'},
+                      ),
+                    );
+                    if (profile != null) await repo.addProfile(uid, profile);
+                  },
+                ),
+              ],
+            ),
+          );
         },
         icon: const Icon(Icons.add),
         label: const Text('Nuevo perfil'),

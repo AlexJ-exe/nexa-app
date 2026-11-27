@@ -31,8 +31,11 @@ devtools_options.yaml
 
 # Flutter Desktop Build Artifacts (Windows, Linux, macOS)
 /windows/flutter/ephemeral/
+/windows/flutter/generated_plugin_registrant.cc
+/windows/flutter/generated_plugins.cmake
 /linux/flutter/ephemeral/
 /macos/Flutter/ephemeral/
+/macos/Flutter/GeneratedPluginRegistrant.swift
 *.exe
 *.dll
 *.so
